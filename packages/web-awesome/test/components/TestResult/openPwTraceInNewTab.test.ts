@@ -29,7 +29,7 @@ describe("components > TestResult > openPlaywrightTraceInNewTab", () => {
     expect(result).toBe(false);
   });
 
-  it("sends trace message immediately and retries once", async () => {
+  it("sends the embedded trace immediately and after a short delay", async () => {
     const { openPlaywrightTraceInNewTab } = await import("@/components/TestResult/TrPwTraces/openPwTraceInNewTab");
     const postMessage = vi.fn();
     const popup = {
@@ -47,27 +47,26 @@ describe("components > TestResult > openPlaywrightTraceInNewTab", () => {
 
     vi.advanceTimersByTime(300);
     expect(postMessage).toHaveBeenCalledTimes(2);
-
-    vi.advanceTimersByTime(30_000);
-    expect(postMessage).toHaveBeenCalledTimes(2);
   });
 
-  it("does not send delayed retry when popup is already closed", async () => {
+  it("navigates directly to the hosted viewer with an encoded public attachment URL", async () => {
     const { openPlaywrightTraceInNewTab } = await import("@/components/TestResult/TrPwTraces/openPwTraceInNewTab");
-    const postMessage = vi.fn();
-    const popup = {
-      postMessage,
-      location: { href: "" },
-      focus: vi.fn(),
-      closed: false,
-    } as unknown as Window & { closed: boolean };
-    vi.spyOn(window, "open").mockReturnValue(popup);
+    const popup = { focus: vi.fn() } as unknown as Window;
+    const open = vi.spyOn(window, "open").mockReturnValue(popup);
+    const attachmentUrl = new URL("https://reports.example/ci-report/data/attachments/trace.zip?attachment");
 
-    openPlaywrightTraceInNewTab(new Blob(["trace"]));
-    expect(postMessage).toHaveBeenCalledTimes(1);
+    const result = openPlaywrightTraceInNewTab(attachmentUrl);
 
-    popup.closed = true;
-    vi.advanceTimersByTime(300);
-    expect(postMessage).toHaveBeenCalledTimes(1);
+    expect(result).toBe(true);
+    expect(open).toHaveBeenCalledTimes(1);
+    const [viewerUrl, target] = open.mock.calls[0];
+    expect(target).toBe("_blank");
+    const parsedViewerUrl = new URL(viewerUrl as string);
+    expect(parsedViewerUrl.origin).toBe("https://trace.playwright.dev");
+    expect(parsedViewerUrl.searchParams.get("trace")).toBe(attachmentUrl.toString());
+    expect(parsedViewerUrl.toString()).toContain(
+      "trace=https%3A%2F%2Freports.example%2Fci-report%2Fdata%2Fattachments%2Ftrace.zip%3Fattachment",
+    );
+    expect(popup.focus).toHaveBeenCalledTimes(1);
   });
 });

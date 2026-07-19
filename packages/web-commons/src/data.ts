@@ -44,6 +44,16 @@ export const loadReportData = async (name: string): Promise<string> => {
   });
 };
 
+export const reportFileUrl = (path: string) => {
+  if (globalThis.allureReportData) {
+    return undefined;
+  }
+
+  const baseEl = globalThis.document.head.querySelector("base")?.href ?? "https://localhost";
+
+  return new URL(path, baseEl);
+};
+
 export const reportDataUrl = async (
   path: string,
   contentType: string = "application/octet-stream",
@@ -56,8 +66,7 @@ export const reportDataUrl = async (
     return `data:${contentType};base64,${value}`;
   }
 
-  const baseEl = globalThis.document.head.querySelector("base")?.href ?? "https://localhost";
-  const url = new URL(path, baseEl);
+  const url = reportFileUrl(path)!;
   const liveReloadHash = globalThis.localStorage.getItem(ALLURE_LIVE_RELOAD_HASH_STORAGE_KEY);
   const cacheKey = getReportOptions<{ cacheKey?: string }>()?.cacheKey;
 

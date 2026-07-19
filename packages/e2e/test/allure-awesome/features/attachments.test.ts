@@ -704,7 +704,10 @@ test.describe("attachments", () => {
       const popup = await popupPromise;
 
       if (popup) {
-        await popup.waitForURL("https://trace.playwright.dev/", { timeout: 5_000 });
+        await popup.waitForURL(/https:\/\/trace\.playwright\.dev\/\?trace=/, { timeout: 10_000 });
+        await expect(popup.getByText("Actions", { exact: true })).toBeVisible({ timeout: 60_000 });
+        await expect(popup.getByText('Navigate to "/"', { exact: true })).toBeVisible({ timeout: 60_000 });
+        await expect(popup.getByText("Drop Playwright Trace to load", { exact: true })).toHaveCount(0);
         return;
       }
 

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createServer, request } from "node:http";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 
@@ -141,10 +142,43 @@ export const serveReport = async (reportDir: string) => {
   const server = await serve({
     servePath: resolve(reportDir),
   });
+  // The hosted Playwright Trace Viewer fetches trace ZIPs in CORS mode. Keep the test policy as
+  // narrow as the documented deployment contract: only attachment resources permit its origin.
+  const corsProxy = createServer((incoming, outgoing) => {
+    const upstream = request(
+      {
+        hostname: "localhost",
+        port: server.port,
+        path: incoming.url,
+        method: incoming.method,
+        headers: incoming.headers,
+      },
+      (response) => {
+        const headers = { ...response.headers };
+        if (incoming.url?.startsWith("/data/attachments/")) {
+          headers["access-control-allow-origin"] = "https://trace.playwright.dev";
+          headers.vary = "Origin";
+        }
+        outgoing.writeHead(response.statusCode ?? 500, headers);
+        response.pipe(outgoing);
+      },
+    );
+    upstream.on("error", (error) => outgoing.destroy(error));
+    incoming.pipe(upstream);
+  });
+  await new Promise<void>((resolveListen) => corsProxy.listen(0, "127.0.0.1", resolveListen));
+  const address = corsProxy.address();
+  if (!address || typeof address === "string") {
+    await server.stop();
+    throw new Error("Failed to start the E2E report CORS proxy");
+  }
 
   return {
-    url: `http://localhost:${server.port}`,
+    url: `http://127.0.0.1:${address.port}`,
     shutdown: async () => {
+      await new Promise<void>((resolveClose, rejectClose) =>
+        corsProxy.close((error) => (error ? rejectClose(error) : resolveClose())),
+      );
       await server?.stop();
     },
   };
