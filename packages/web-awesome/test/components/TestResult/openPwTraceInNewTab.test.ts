@@ -29,12 +29,22 @@ describe("components > TestResult > openPlaywrightTraceInNewTab", () => {
     expect(result).toBe(false);
   });
 
-  it("sends trace message immediately and retries once", async () => {
+  it("sends once after cross-origin navigation and stops the fallback", async () => {
     const { openPlaywrightTraceInNewTab } = await import("@/components/TestResult/TrPwTraces/openPwTraceInNewTab");
     const postMessage = vi.fn();
+    let navigatedCrossOrigin = false;
+    const location = {
+      get href() {
+        if (navigatedCrossOrigin) {
+          throw new DOMException("Blocked a frame with origin", "SecurityError");
+        }
+        return "about:blank";
+      },
+      set href(_value: string) {},
+    };
     const popup = {
       postMessage,
-      location: { href: "" },
+      location,
       focus: vi.fn(),
       closed: false,
     } as unknown as Window;
@@ -45,14 +55,34 @@ describe("components > TestResult > openPlaywrightTraceInNewTab", () => {
     expect(result).toBe(true);
     expect(postMessage).toHaveBeenCalledTimes(1);
 
-    vi.advanceTimersByTime(300);
+    navigatedCrossOrigin = true;
+    vi.advanceTimersByTime(400);
     expect(postMessage).toHaveBeenCalledTimes(2);
 
     vi.advanceTimersByTime(30_000);
     expect(postMessage).toHaveBeenCalledTimes(2);
   });
 
-  it("does not send delayed retry when popup is already closed", async () => {
+  it("sends one bounded fallback when navigation cannot be detected", async () => {
+    const { openPlaywrightTraceInNewTab } = await import("@/components/TestResult/TrPwTraces/openPwTraceInNewTab");
+    const postMessage = vi.fn();
+    const popup = {
+      postMessage,
+      location: { href: "" },
+      focus: vi.fn(),
+      closed: false,
+    } as unknown as Window;
+    vi.spyOn(window, "open").mockReturnValue(popup);
+
+    openPlaywrightTraceInNewTab(new Blob(["trace"]));
+    vi.advanceTimersByTime(5_000);
+    expect(postMessage).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(30_000);
+    expect(postMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not send delayed messages after the popup closes", async () => {
     const { openPlaywrightTraceInNewTab } = await import("@/components/TestResult/TrPwTraces/openPwTraceInNewTab");
     const postMessage = vi.fn();
     const popup = {
@@ -67,7 +97,7 @@ describe("components > TestResult > openPlaywrightTraceInNewTab", () => {
     expect(postMessage).toHaveBeenCalledTimes(1);
 
     popup.closed = true;
-    vi.advanceTimersByTime(300);
+    vi.advanceTimersByTime(30_000);
     expect(postMessage).toHaveBeenCalledTimes(1);
   });
 });
