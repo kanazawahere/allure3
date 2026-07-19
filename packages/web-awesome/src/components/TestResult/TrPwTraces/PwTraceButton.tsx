@@ -1,5 +1,5 @@
 import type { AttachmentTestStepResult } from "@allurereport/core-api";
-import { fetchFromUrl } from "@allurereport/web-commons";
+import { attachmentFileUrl, fetchFromUrl } from "@allurereport/web-commons";
 import { Button, IconButton, Text, TooltipWrapper, allureIcons } from "@allurereport/web-components";
 
 import { openPlaywrightTraceInNewTab } from "@/components/TestResult/TrPwTraces/openPwTraceInNewTab";
@@ -30,24 +30,30 @@ export const PwTraceButton = ({ link }: Pick<AttachmentTestStepResult, "link">) 
   const traceTitle = `Playwright Trace Viewer | ${link.name}${link.ext}`;
 
   const openPw = async () => {
-    // Use a top-level tab for Playwright Trace to avoid third-party blob/storage partitioning issues.
-    // - https://bugzilla.mozilla.org/show_bug.cgi?id=1917842
-    // - https://privacysandbox.google.com/cookies/storage-partitioning
-    try {
-      const hasPw = await fetchFromUrl(link);
-      const blob = await hasPw.blob();
-      const opened = openPlaywrightTraceInNewTab(blob);
-
-      if (!opened) {
+    // Playwright officially supports ?trace=<public URL> and fetches that ZIP in CORS mode. The
+    // multi-file path stays synchronous to preserve browser popup permission. Only single-file
+    // reports, which have no public attachment URL, retain the embedded-blob fallback.
+    const attachmentUrl = attachmentFileUrl(link);
+    let opened: boolean;
+    if (attachmentUrl) {
+      opened = openPlaywrightTraceInNewTab(attachmentUrl);
+    } else {
+      try {
+        const response = await fetchFromUrl(link);
+        opened = openPlaywrightTraceInNewTab(await response.blob());
+      } catch {
         openModal({
           title: traceTitle,
-          component: <PwTracePopupBlocked onRetry={openPw} t={t} />,
+          component: <Text>Failed to load Playwright trace attachment.</Text>,
         });
+        return;
       }
-    } catch {
+    }
+
+    if (!opened) {
       openModal({
         title: traceTitle,
-        component: <Text>Failed to load Playwright trace attachment.</Text>,
+        component: <PwTracePopupBlocked onRetry={openPw} t={t} />,
       });
     }
   };

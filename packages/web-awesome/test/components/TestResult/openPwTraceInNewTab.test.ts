@@ -24,27 +24,19 @@ describe("components > TestResult > openPlaywrightTraceInNewTab", () => {
     const { openPlaywrightTraceInNewTab } = await import("@/components/TestResult/TrPwTraces/openPwTraceInNewTab");
     vi.spyOn(window, "open").mockReturnValue(null);
 
-    const result = openPlaywrightTraceInNewTab(new Blob(["trace"]));
+    const result = openPlaywrightTraceInNewTab(
+      new URL("https://reports.example/data/attachments/trace.zip?attachment"),
+    );
 
     expect(result).toBe(false);
   });
 
-  it("sends once after cross-origin navigation and stops the fallback", async () => {
+  it("retains postMessage delivery for embedded single-file traces", async () => {
     const { openPlaywrightTraceInNewTab } = await import("@/components/TestResult/TrPwTraces/openPwTraceInNewTab");
     const postMessage = vi.fn();
-    let navigatedCrossOrigin = false;
-    const location = {
-      get href() {
-        if (navigatedCrossOrigin) {
-          throw new DOMException("Blocked a frame with origin", "SecurityError");
-        }
-        return "about:blank";
-      },
-      set href(_value: string) {},
-    };
     const popup = {
       postMessage,
-      location,
+      location: { href: "" },
       focus: vi.fn(),
       closed: false,
     } as unknown as Window;
@@ -54,50 +46,26 @@ describe("components > TestResult > openPlaywrightTraceInNewTab", () => {
 
     expect(result).toBe(true);
     expect(postMessage).toHaveBeenCalledTimes(1);
-
-    navigatedCrossOrigin = true;
-    vi.advanceTimersByTime(400);
-    expect(postMessage).toHaveBeenCalledTimes(2);
-
-    vi.advanceTimersByTime(30_000);
-    expect(postMessage).toHaveBeenCalledTimes(2);
   });
 
-  it("sends one bounded fallback when navigation cannot be detected", async () => {
+  it("navigates directly to the hosted viewer with an encoded public attachment URL", async () => {
     const { openPlaywrightTraceInNewTab } = await import("@/components/TestResult/TrPwTraces/openPwTraceInNewTab");
-    const postMessage = vi.fn();
-    const popup = {
-      postMessage,
-      location: { href: "" },
-      focus: vi.fn(),
-      closed: false,
-    } as unknown as Window;
-    vi.spyOn(window, "open").mockReturnValue(popup);
+    const popup = { focus: vi.fn() } as unknown as Window;
+    const open = vi.spyOn(window, "open").mockReturnValue(popup);
+    const attachmentUrl = new URL("https://reports.example/ci-report/data/attachments/trace.zip?attachment");
 
-    openPlaywrightTraceInNewTab(new Blob(["trace"]));
-    vi.advanceTimersByTime(5_000);
-    expect(postMessage).toHaveBeenCalledTimes(2);
+    const result = openPlaywrightTraceInNewTab(attachmentUrl);
 
-    vi.advanceTimersByTime(30_000);
-    expect(postMessage).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not send delayed messages after the popup closes", async () => {
-    const { openPlaywrightTraceInNewTab } = await import("@/components/TestResult/TrPwTraces/openPwTraceInNewTab");
-    const postMessage = vi.fn();
-    const popup = {
-      postMessage,
-      location: { href: "" },
-      focus: vi.fn(),
-      closed: false,
-    } as unknown as Window & { closed: boolean };
-    vi.spyOn(window, "open").mockReturnValue(popup);
-
-    openPlaywrightTraceInNewTab(new Blob(["trace"]));
-    expect(postMessage).toHaveBeenCalledTimes(1);
-
-    popup.closed = true;
-    vi.advanceTimersByTime(30_000);
-    expect(postMessage).toHaveBeenCalledTimes(1);
+    expect(result).toBe(true);
+    expect(open).toHaveBeenCalledTimes(1);
+    const [viewerUrl, target] = open.mock.calls[0];
+    expect(target).toBe("_blank");
+    const parsedViewerUrl = new URL(viewerUrl as string);
+    expect(parsedViewerUrl.origin).toBe("https://trace.playwright.dev");
+    expect(parsedViewerUrl.searchParams.get("trace")).toBe(attachmentUrl.toString());
+    expect(parsedViewerUrl.toString()).toContain(
+      "trace=https%3A%2F%2Freports.example%2Fci-report%2Fdata%2Fattachments%2Ftrace.zip%3Fattachment",
+    );
+    expect(popup.focus).toHaveBeenCalledTimes(1);
   });
 });

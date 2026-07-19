@@ -10,23 +10,22 @@ beforeEach(async () => {
 });
 
 type SetupOptions = {
+  attachmentUrl?: URL;
   canOpenInNewTab: boolean;
-  failFetch?: boolean;
 };
 
-const setup = async ({ canOpenInNewTab, failFetch }: SetupOptions) => {
+const setup = async ({ attachmentUrl, canOpenInNewTab }: SetupOptions) => {
   vi.resetModules();
 
-  const fetchFromUrl = failFetch
-    ? vi.fn().mockRejectedValue(new Error("fetch failed"))
-    : vi.fn().mockResolvedValue({
-        blob: vi.fn().mockResolvedValue(new Blob(["trace"])),
-      });
+  const attachmentFileUrl = vi.fn().mockReturnValue(attachmentUrl);
+  const traceBlob = new Blob(["embedded trace"]);
+  const fetchFromUrl = vi.fn().mockResolvedValue({ blob: vi.fn().mockResolvedValue(traceBlob) });
   const openModal = vi.fn();
   const closeModal = vi.fn();
   const openPlaywrightTraceInNewTab = vi.fn().mockReturnValue(canOpenInNewTab);
 
   vi.doMock("@allurereport/web-commons", () => ({
+    attachmentFileUrl,
     fetchFromUrl,
   }));
   vi.doMock("@allurereport/web-components", () => ({
@@ -60,7 +59,7 @@ const setup = async ({ canOpenInNewTab, failFetch }: SetupOptions) => {
 
   fireEvent.click(screen.getByRole("button", { name: "open trace" }));
 
-  return { fetchFromUrl, openModal, closeModal, openPlaywrightTraceInNewTab };
+  return { attachmentFileUrl, fetchFromUrl, openModal, closeModal, openPlaywrightTraceInNewTab, traceBlob };
 };
 
 describe("components > TestResult > PwTraceButton", () => {
@@ -68,13 +67,15 @@ describe("components > TestResult > PwTraceButton", () => {
     vi.clearAllMocks();
   });
 
-  it("opens trace viewer in new tab and does not open modal", async () => {
+  it("opens the public trace URL in a new tab and does not open a modal", async () => {
+    const attachmentUrl = new URL("https://reports.example/data/attachments/trace-id.zip?attachment");
     const { openModal, openPlaywrightTraceInNewTab } = await setup({
+      attachmentUrl,
       canOpenInNewTab: true,
     });
 
     await waitFor(() => {
-      expect(openPlaywrightTraceInNewTab).toHaveBeenCalledTimes(1);
+      expect(openPlaywrightTraceInNewTab).toHaveBeenCalledWith(attachmentUrl);
     });
 
     expect(openModal).not.toHaveBeenCalled();
@@ -82,6 +83,7 @@ describe("components > TestResult > PwTraceButton", () => {
 
   it("shows popup-blocked modal when new tab cannot be opened", async () => {
     const { openModal, openPlaywrightTraceInNewTab } = await setup({
+      attachmentUrl: new URL("https://reports.example/data/attachments/trace-id.zip?attachment"),
       canOpenInNewTab: false,
     });
 
@@ -97,16 +99,17 @@ describe("components > TestResult > PwTraceButton", () => {
     );
   });
 
-  it("shows error modal when trace attachment fetch fails", async () => {
-    const { openModal, openPlaywrightTraceInNewTab } = await setup({
+  it("retains the embedded-blob fallback for single-file reports", async () => {
+    const { fetchFromUrl, openModal, openPlaywrightTraceInNewTab, traceBlob } = await setup({
+      attachmentUrl: undefined,
       canOpenInNewTab: true,
-      failFetch: true,
     });
 
     await waitFor(() => {
-      expect(openModal).toHaveBeenCalledTimes(1);
+      expect(openPlaywrightTraceInNewTab).toHaveBeenCalledWith(traceBlob);
     });
 
-    expect(openPlaywrightTraceInNewTab).not.toHaveBeenCalled();
+    expect(fetchFromUrl).toHaveBeenCalledTimes(1);
+    expect(openModal).not.toHaveBeenCalled();
   });
 });

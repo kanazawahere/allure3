@@ -1,4 +1,4 @@
-import { fetchReportAttachment } from "./data.js";
+import { fetchReportAttachment, reportFileUrl } from "./data.js";
 
 type AttachmentImageData = {
   img: string;
@@ -36,11 +36,12 @@ export type AttachmentData =
 
 type AttachmentPayload = { id?: string; ext?: string; contentType?: string };
 
-export const fetchFromUrl = async ({ id, ext, contentType }: AttachmentPayload) => {
-  const fileName = `${id || "-"}${ext || ""}`;
+const attachmentPath = ({ id, ext }: AttachmentPayload) => `data/attachments/${id || "-"}${ext || ""}?attachment`;
 
-  return fetchReportAttachment(`data/attachments/${fileName}?attachment`, contentType);
-};
+export const attachmentFileUrl = (payload: AttachmentPayload) => reportFileUrl(attachmentPath(payload));
+
+export const fetchFromUrl = async ({ id, ext, contentType }: AttachmentPayload) =>
+  fetchReportAttachment(attachmentPath({ id, ext }), contentType);
 
 export const fetchAttachment = async (
   id: string,
