@@ -216,6 +216,23 @@ button.test-result-attachment-content {
   margin-right: auto;
 }
 
+@media (max-width: 600px) {
+  .test-result-attachment-header {
+    flex-wrap: wrap;
+  }
+
+  .test-result-attachment-header > div:last-child {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+
+  .test-result-attachment-header .item-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+}
+
 .test-result-attachment-image {
   overflow: hidden;
   cursor: pointer;
