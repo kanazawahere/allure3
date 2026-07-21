@@ -6,7 +6,7 @@ pre-commit:
         - "packages/**/*.js"
         - "packages/**/*.ts"
         - "packages/**/*.tsx"
-      run: 'test -z "{staged_files}" || yarn oxlint --fix {staged_files}'
+      run: 'files="{staged_files}"; if [ -n "$files" ]; then yarn oxlint --fix $files; fi'
       stage_fixed: true
       exclude:
         - "packages/*/dist/**/*"
