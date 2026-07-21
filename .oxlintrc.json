@@ -12,6 +12,7 @@
     "**/out/**",
     "**/.pnp.*",
     "**/allure-report/**",
-    "packages/*/src/assets/data/test-results/**"
+    "packages/*/src/assets/data/test-results/**",
+    "packages/web-awesome/static/trace-viewer/**"
   ]
 }

@@ -6,13 +6,15 @@ pre-commit:
         - "packages/**/*.js"
         - "packages/**/*.ts"
         - "packages/**/*.tsx"
-      run: "yarn oxlint --fix {staged_files}"
+      run: 'test -z "{staged_files}" || yarn oxlint --fix {staged_files}'
       stage_fixed: true
       exclude:
         - "packages/*/dist/**/*"
         - "packages/*/out/**/*"
         - "packages/*/allure-report/**/*"
         - "packages/*/node_modules/**/*"
+        - "packages/web-awesome/static/trace-viewer/*"
+        - "packages/web-awesome/static/trace-viewer/**/*"
     - name: Format code
       glob:
         - "packages/**/*.js"
@@ -23,6 +25,8 @@ pre-commit:
         - "packages/*/out/**/*"
         - "packages/*/allure-report/**/*"
         - "packages/*/node_modules/**/*"
+        - "packages/web-awesome/static/trace-viewer/*"
+        - "packages/web-awesome/static/trace-viewer/**/*"
       run: "yarn oxfmt --write {staged_files}"
       stage_fixed: true
     - name: Format package.json(s)
