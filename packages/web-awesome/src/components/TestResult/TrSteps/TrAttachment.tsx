@@ -6,6 +6,7 @@ import type { FunctionComponent } from "preact";
 import { useState } from "preact/hooks";
 
 import { PwTraceFallback } from "@/components/TestResult/TrPwTraces/PwTraceFallback";
+import { PwTraceViewer } from "@/components/TestResult/TrPwTraces/PwTraceViewer";
 import { TrAttachmentInfo } from "@/components/TestResult/TrSteps/TrAttachmentInfo";
 import { useI18n } from "@/stores";
 import { openModal } from "@/stores/modal";
@@ -175,7 +176,12 @@ export const TrAttachment: FunctionComponent<{
           />
         </div>
       </div>
-      {isPwTrace && !missed && <PwTraceFallback link={link} />}
+      {isPwTrace && !missed && (
+        <>
+          <PwTraceViewer link={link} />
+          <PwTraceFallback link={link} />
+        </>
+      )}
       {isOpened && isValidComponentType && (
         <div className={styles["test-result-attachment-content-wrapper"]}>
           {isImageAttachment ? (

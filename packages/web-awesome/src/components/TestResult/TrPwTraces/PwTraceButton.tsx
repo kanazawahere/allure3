@@ -29,25 +29,23 @@ export const PwTraceButton = ({ link }: Pick<AttachmentTestStepResult, "link">) 
   const { t } = useI18n("ui");
   const traceTitle = `Playwright Trace Viewer | ${link.name}${link.ext}`;
 
+  // Multi-file reports render their stable public attachment URL in the same-origin inline viewer.
+  // Keep this popup control only for single-file reports, which have no public attachment URL.
+  if (attachmentFileUrl(link)) {
+    return null;
+  }
+
   const openPw = async () => {
-    // Playwright officially supports ?trace=<public URL> and fetches that ZIP in CORS mode. The
-    // multi-file path stays synchronous to preserve browser popup permission. Only single-file
-    // reports, which have no public attachment URL, retain the embedded-blob fallback.
-    const attachmentUrl = attachmentFileUrl(link);
     let opened: boolean;
-    if (attachmentUrl) {
-      opened = openPlaywrightTraceInNewTab(attachmentUrl);
-    } else {
-      try {
-        const response = await fetchFromUrl(link);
-        opened = openPlaywrightTraceInNewTab(await response.blob());
-      } catch {
-        openModal({
-          title: traceTitle,
-          component: <Text>Failed to load Playwright trace attachment.</Text>,
-        });
-        return;
-      }
+    try {
+      const response = await fetchFromUrl(link);
+      opened = openPlaywrightTraceInNewTab(await response.blob());
+    } catch {
+      openModal({
+        title: traceTitle,
+        component: <Text>Failed to load Playwright trace attachment.</Text>,
+      });
+      return;
     }
 
     if (!opened) {

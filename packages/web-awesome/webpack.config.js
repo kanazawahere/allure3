@@ -1,3 +1,4 @@
+import { cpSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { env } from "node:process";
@@ -14,6 +15,15 @@ const { WebpackManifestPlugin } = require("webpack-manifest-plugin");
 
 const { SINGLE_FILE_MODE } = env;
 const baseDir = dirname(fileURLToPath(import.meta.url));
+const traceViewerDir = join(baseDir, "static/trace-viewer");
+
+class PlaywrightTraceViewerPlugin {
+  apply(compiler) {
+    compiler.hooks.afterEmit.tap("PlaywrightTraceViewerPlugin", () => {
+      cpSync(traceViewerDir, join(baseDir, "dist/trace-viewer"), { recursive: true });
+    });
+  }
+}
 
 export default (env, argv) => {
   const devMode = argv?.mode === "development";
@@ -143,6 +153,8 @@ export default (env, argv) => {
         maxChunks: 1,
       }),
     );
+  } else {
+    config.plugins.push(new PlaywrightTraceViewerPlugin());
   }
 
   if (devMode) {
