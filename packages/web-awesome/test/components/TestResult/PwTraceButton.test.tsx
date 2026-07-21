@@ -23,6 +23,7 @@ const setup = async ({ attachmentUrl, canOpenInNewTab }: SetupOptions) => {
   const openModal = vi.fn();
   const closeModal = vi.fn();
   const openPlaywrightTraceInNewTab = vi.fn().mockReturnValue(canOpenInNewTab);
+  const onInlineToggle = vi.fn();
 
   vi.doMock("@allurereport/web-commons", () => ({ attachmentFileUrl, fetchFromUrl }));
   vi.doMock("@allurereport/web-components", () => ({
@@ -39,6 +40,7 @@ const setup = async ({ attachmentUrl, canOpenInNewTab }: SetupOptions) => {
   const { PwTraceButton } = await import("@/components/TestResult/TrPwTraces/PwTraceButton");
   const rendered = render(
     <PwTraceButton
+      onInlineToggle={onInlineToggle}
       link={{
         id: "trace-id",
         ext: ".zip",
@@ -55,6 +57,7 @@ const setup = async ({ attachmentUrl, canOpenInNewTab }: SetupOptions) => {
     openModal,
     closeModal,
     openPlaywrightTraceInNewTab,
+    onInlineToggle,
     traceBlob,
   };
 };
@@ -62,13 +65,15 @@ const setup = async ({ attachmentUrl, canOpenInNewTab }: SetupOptions) => {
 describe("components > TestResult > PwTraceButton", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("does not offer a popup for multi-file reports because they render inline", async () => {
-    const { openModal, openPlaywrightTraceInNewTab } = await setup({
+  it("toggles the inline viewer for multi-file reports without opening a popup", async () => {
+    const { onInlineToggle, openModal, openPlaywrightTraceInNewTab } = await setup({
       attachmentUrl: new URL("https://reports.example/data/attachments/trace-id.zip?attachment"),
       canOpenInNewTab: true,
     });
 
-    expect(screen.queryByRole("button", { name: "open trace" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "open trace" }));
+
+    expect(onInlineToggle).toHaveBeenCalledTimes(1);
     expect(openPlaywrightTraceInNewTab).not.toHaveBeenCalled();
     expect(openModal).not.toHaveBeenCalled();
   });

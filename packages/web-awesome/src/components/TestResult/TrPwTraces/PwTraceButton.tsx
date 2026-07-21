@@ -25,15 +25,14 @@ const PwTracePopupBlocked = ({ onRetry, t }: { onRetry: () => void; t: (key: str
   </div>
 );
 
-export const PwTraceButton = ({ link }: Pick<AttachmentTestStepResult, "link">) => {
+export const PwTraceButton = ({
+  link,
+  inlineOpened,
+  onInlineToggle,
+}: Pick<AttachmentTestStepResult, "link"> & { inlineOpened?: boolean; onInlineToggle?: () => void }) => {
   const { t } = useI18n("ui");
   const traceTitle = `Playwright Trace Viewer | ${link.name}${link.ext}`;
-
-  // Multi-file reports render their stable public attachment URL in the same-origin inline viewer.
-  // Keep this popup control only for single-file reports, which have no public attachment URL.
-  if (attachmentFileUrl(link)) {
-    return null;
-  }
+  const attachmentUrl = attachmentFileUrl(link);
 
   const openPw = async () => {
     let opened: boolean;
@@ -56,9 +55,24 @@ export const PwTraceButton = ({ link }: Pick<AttachmentTestStepResult, "link">) 
     }
   };
 
+  const handleClick = (event: Event) => {
+    event.stopPropagation();
+    if (attachmentUrl) {
+      onInlineToggle?.();
+      return;
+    }
+    void openPw();
+  };
+
   return (
     <TooltipWrapper tooltipText={t("openPwTrace")}>
-      <IconButton icon={allureIcons.lineArrowsExpand3} size={"s"} style={"ghost"} onClick={openPw} />
+      <IconButton
+        aria-pressed={attachmentUrl ? inlineOpened : undefined}
+        icon={allureIcons.lineArrowsExpand3}
+        size={"s"}
+        style={"ghost"}
+        onClick={handleClick}
+      />
     </TooltipWrapper>
   );
 };

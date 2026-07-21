@@ -72,6 +72,7 @@ export const TrAttachment: FunctionComponent<{
   const componentTypeForPreview = attachmentType(link.contentType);
   const [showPreview, setShowPreview] = useState(() => DEFAULT_PREVIEW_TYPES.has(componentTypeForPreview ?? ""));
   const [highlightCode, setHighlightCode] = useState(true);
+  const [pwTraceOpened, setPwTraceOpened] = useState(false);
   const { t: tAttachments } = useI18n("attachments");
   const { missed } = link;
   const componentType = componentTypeForPreview;
@@ -173,12 +174,14 @@ export const TrAttachment: FunctionComponent<{
             onPreviewToggle={isPreviewable ? () => setShowPreview((p) => !p) : undefined}
             highlightCode={highlightCode}
             onHighlightToggle={supportsSyntaxHighlightToggle ? handleHighlightToggle : undefined}
+            pwTraceOpened={pwTraceOpened}
+            onPwTraceToggle={isPwTrace ? () => setPwTraceOpened((opened) => !opened) : undefined}
           />
         </div>
       </div>
       {isPwTrace && !missed && (
         <>
-          <PwTraceViewer link={link} />
+          {pwTraceOpened && <PwTraceViewer link={link} />}
           <PwTraceFallback link={link} />
         </>
       )}

@@ -20,6 +20,8 @@ interface TrAttachmentInfo {
   onPreviewToggle?: () => void;
   highlightCode?: boolean;
   onHighlightToggle?: () => void;
+  pwTraceOpened?: boolean;
+  onPwTraceToggle?: () => void;
 }
 
 export const TrAttachmentInfo: FunctionalComponent<TrAttachmentInfo> = ({
@@ -30,6 +32,8 @@ export const TrAttachmentInfo: FunctionalComponent<TrAttachmentInfo> = ({
   onPreviewToggle,
   highlightCode = true,
   onHighlightToggle,
+  pwTraceOpened,
+  onPwTraceToggle,
 }) => {
   const { t: tooltip } = useI18n("controls");
   const { t: tAttachments } = useI18n("attachments");
@@ -85,7 +89,7 @@ export const TrAttachmentInfo: FunctionalComponent<TrAttachmentInfo> = ({
       {Boolean(contentType) && <Text size={"s"}>{contentType}</Text>}
       {Boolean(contentSize) && <Text size={"s"}>{contentSize}</Text>}
       <div className={styles["item-buttons"]}>
-        {isPwTrace && <PwTraceButton link={item.link} />}
+        {isPwTrace && <PwTraceButton link={item.link} inlineOpened={pwTraceOpened} onInlineToggle={onPwTraceToggle} />}
         {isPreviewable && onPreviewToggle && (
           <>
             <TooltipWrapper tooltipText={tooltip("previewAttachment")}>
