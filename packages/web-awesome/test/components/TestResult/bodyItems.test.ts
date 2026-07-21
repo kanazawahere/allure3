@@ -205,6 +205,66 @@ describe("components > TestResult > bodyItems", () => {
     ]);
   });
 
+  it("replaces only matching canonical trace attachments with references", () => {
+    const traceAttachment: AttachmentTestStepResult = {
+      type: "attachment",
+      link: {
+        id: "trace-id",
+        ext: ".zip",
+        name: "playwright trace",
+        used: true,
+        missed: false,
+        contentType: "application/vnd.allure.playwright-trace",
+        originalFileName: "trace.zip",
+        contentLength: 1024,
+      },
+    };
+    const nestedStep: DefaultTestStepResult = {
+      ...sampleStep,
+      steps: [traceAttachment, sampleAttachment],
+    };
+
+    const bodyItems = getBodyItems(
+      makeTestResult({ status: "passed", steps: [nestedStep] }),
+      "Error",
+      new Set(["trace-id"]),
+    );
+
+    expect(bodyItems[0]).toMatchObject({
+      type: "step",
+      bodyItems: [
+        { type: "attachment-reference", link: { id: "trace-id" } },
+        { type: "attachment", link: { id: "attachment-id" } },
+      ],
+    });
+    expect(
+      getBodyItems(
+        makeTestResult({ status: "passed", steps: [sampleAttachment] }),
+        "Error",
+        new Set(["attachment-id"]),
+      ),
+    ).toEqual([sampleAttachment]);
+  });
+
+  it("keeps a trace attachment full when no canonical overview ID matches", () => {
+    const traceAttachment: AttachmentTestStepResult = {
+      type: "attachment",
+      link: {
+        id: "step-only-trace",
+        ext: ".zip",
+        name: "playwright trace",
+        used: true,
+        missed: false,
+        contentType: "application/vnd.allure.playwright-trace",
+        contentLength: 1024,
+      },
+    };
+
+    expect(
+      getBodyItems(makeTestResult({ status: "passed", steps: [traceAttachment] }), "Error", new Set(["other-id"])),
+    ).toEqual([traceAttachment]);
+  });
+
   it("fixtureResultToTrStepItem builds TrStepItem from setup or teardown fixture", () => {
     const fixture: AwesomeFixtureResult = {
       id: "fixture-before-1",

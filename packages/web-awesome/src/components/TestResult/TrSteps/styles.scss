@@ -176,6 +176,35 @@ button.test-result-attachment-content {
   }
 }
 
+.test-result-attachment-reference {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 8px 4px 6px;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-row-bg-hover);
+  }
+}
+
+.test-result-attachment-reference-info {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+}
+
 .test-result-attachment-toggle {
   appearance: none;
   border: 0;
@@ -219,6 +248,16 @@ button.test-result-attachment-content {
 @media (max-width: 600px) {
   .test-result-attachment-header {
     flex-wrap: wrap;
+  }
+
+  .test-result-attachment-reference {
+    flex-wrap: wrap;
+  }
+
+  .test-result-attachment-reference-info {
+    flex: 1 0 100%;
+    min-width: 0;
+    justify-content: flex-end;
   }
 
   .test-result-attachment-info {

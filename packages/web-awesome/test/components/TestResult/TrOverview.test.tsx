@@ -3,6 +3,11 @@ import { epic, feature, label, story } from "allure-js-commons";
 import type { AwesomeTestResult } from "types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { trPwTracesProps, trStepsProps } = vi.hoisted(() => ({
+  trPwTracesProps: vi.fn(),
+  trStepsProps: vi.fn(),
+}));
+
 beforeEach(async () => {
   await epic("coverage");
   await feature("ui-components");
@@ -17,7 +22,10 @@ vi.mock("@/components/TestResult/TestStepsEmpty", () => ({
 }));
 
 vi.mock("@/components/TestResult/TrSteps", () => ({
-  TrSteps: () => <div data-testid="tr-steps" />,
+  TrSteps: (props: unknown) => {
+    trStepsProps(props);
+    return <div data-testid="tr-steps" />;
+  },
 }));
 
 vi.mock("@/components/TestResult/TrError", () => ({
@@ -41,7 +49,10 @@ vi.mock("@/components/TestResult/TrParameters", () => ({
 }));
 
 vi.mock("@/components/TestResult/TrPwTraces", () => ({
-  TrPwTraces: () => null as any,
+  TrPwTraces: (props: unknown) => {
+    trPwTracesProps(props);
+    return <div data-testid="tr-pw-traces" />;
+  },
 }));
 
 vi.mock("@/components/TestResult/TrSetup", () => ({
@@ -96,6 +107,7 @@ const makeTestResult = (overrides: Partial<AwesomeTestResult> = {}): AwesomeTest
 describe("components > TestResult > TrOverview", () => {
   beforeEach(() => {
     cleanup();
+    vi.clearAllMocks();
   });
 
   it("should render TrSteps when the test has steps", () => {
@@ -123,6 +135,37 @@ describe("components > TestResult > TrOverview", () => {
 
     expect(screen.getByTestId("tr-steps")).toBeInTheDocument();
     expect(screen.queryByTestId("test-steps-empty")).not.toBeInTheDocument();
+  });
+
+  it("renders a matching step trace as a reference to the one overview trace", () => {
+    const traceLink = {
+      used: true,
+      missed: false,
+      id: "trace-id",
+      ext: ".zip",
+      name: "playwright trace",
+      contentType: "application/vnd.allure.playwright-trace",
+      contentLength: 1024,
+    };
+
+    render(
+      <TrOverview
+        testResult={makeTestResult({
+          status: "passed",
+          attachments: [{ type: "attachment", link: traceLink }],
+          steps: [{ type: "attachment", link: traceLink }],
+        })}
+      />,
+    );
+
+    expect(screen.getAllByTestId("tr-pw-traces")).toHaveLength(1);
+    expect(trPwTracesProps).toHaveBeenCalledWith({
+      pwTraces: [{ type: "attachment", link: traceLink }],
+    });
+    expect(trStepsProps).toHaveBeenCalledWith({
+      id: "test-result-id",
+      bodyItems: [{ type: "attachment-reference", link: traceLink }],
+    });
   });
 
   it("should render the empty state when there are no body items", () => {

@@ -8,6 +8,15 @@
   padding-bottom: 12px;
 }
 
+.tr-metadata-trace {
+  border-radius: 4px;
+
+  &:focus {
+    outline: 2px solid var(--color-text-link);
+    outline-offset: 2px;
+  }
+}
+
 .pw-trace {
   --modal-paddings: 60px;
   overflow: hidden;

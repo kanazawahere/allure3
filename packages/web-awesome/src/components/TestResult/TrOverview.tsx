@@ -27,11 +27,12 @@ export const TrOverview: FunctionalComponent<TrOverviewProps> = ({ testResult })
   const { parameters, groupedLabels, links, descriptionHtml, setup, teardown, id, error, status } = testResult || {};
   const testResultId = id ?? currentTrId.value;
   const { t } = useI18n("ui");
-  const bodyItems = getBodyItems(testResult, t("error"));
-  const isNoSteps = !setup?.length && !bodyItems.length && !teardown?.length;
   const pwTraces = testResult?.attachments?.filter(
     (attachment) => attachment.link.contentType === "application/vnd.allure.playwright-trace",
   );
+  const canonicalPwTraceIds = new Set(pwTraces?.map((attachment) => attachment.link.id));
+  const bodyItems = getBodyItems(testResult, t("error"), canonicalPwTraceIds);
+  const isNoSteps = !setup?.length && !bodyItems.length && !teardown?.length;
   const showTopError = (status === "failed" || status === "broken") && isDisplayableTestError(error);
 
   return (

@@ -16,7 +16,11 @@ export type TrStepItem = {
   suppressInlineError: boolean;
 };
 
-export type TrBodyItem = TrStepItem | AttachmentTestStepResult | TestLevelErrorItem;
+export type AttachmentReferenceItem = Omit<AttachmentTestStepResult, "type"> & {
+  type: "attachment-reference";
+};
+
+export type TrBodyItem = TrStepItem | AttachmentTestStepResult | AttachmentReferenceItem | TestLevelErrorItem;
 
 type TestErrorLike = Pick<TestError, "message" | "trace" | "actual" | "expected">;
 
@@ -97,17 +101,25 @@ const createTestLevelErrorItem = (
 const buildStepBodyItems = (
   steps: AwesomeTestResult["steps"],
   syntheticErrorItem: TestLevelErrorItem | undefined,
+  canonicalAttachmentIds: ReadonlySet<string> = new Set(),
 ): BuildResult => {
   const bodyItems: TrBodyItem[] = [];
   let didPlaceSyntheticError = false;
 
   for (const step of steps) {
     if (step.type === "attachment") {
-      bodyItems.push(step);
+      bodyItems.push(
+        canonicalAttachmentIds.has(step.link.id) && step.link.contentType === "application/vnd.allure.playwright-trace"
+          ? {
+              ...step,
+              type: "attachment-reference",
+            }
+          : step,
+      );
       continue;
     }
 
-    const nestedResult = buildStepBodyItems(step.steps, syntheticErrorItem);
+    const nestedResult = buildStepBodyItems(step.steps, syntheticErrorItem, canonicalAttachmentIds);
     const shouldHostSyntheticError =
       Boolean(syntheticErrorItem) &&
       !nestedResult.didPlaceSyntheticError &&
@@ -156,6 +168,7 @@ export const fixtureResultToTrStepItem = (fixture: AwesomeFixtureResult): TrStep
 export const getBodyItems = (
   testResult?: Pick<AwesomeTestResult, "id" | "status" | "steps" | "error">,
   fallbackTitle = "Error",
+  canonicalAttachmentIds: ReadonlySet<string> = new Set(),
 ): TrBodyItem[] => {
   if (!testResult) {
     return [];
@@ -166,7 +179,11 @@ export const getBodyItems = (
       ? createTestLevelErrorItem(testResult.id, testResult.status, testResult.error, fallbackTitle)
       : undefined;
 
-  const { bodyItems, didPlaceSyntheticError } = buildStepBodyItems(testResult.steps, syntheticErrorItem);
+  const { bodyItems, didPlaceSyntheticError } = buildStepBodyItems(
+    testResult.steps,
+    syntheticErrorItem,
+    canonicalAttachmentIds,
+  );
 
   if (syntheticErrorItem && !didPlaceSyntheticError) {
     return [...bodyItems, syntheticErrorItem];
