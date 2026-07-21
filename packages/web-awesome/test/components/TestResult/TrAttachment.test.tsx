@@ -25,7 +25,7 @@ vi.mock("@/components/TestResult/TrPwTraces/PwTraceFallback", () => ({
   PwTraceFallback: () => <div data-testid={"pw-trace-fallback"} />,
 }));
 vi.mock("@/components/TestResult/TrPwTraces/PwTraceViewer", () => ({
-  PwTraceViewer: () => <iframe data-testid={"pw-trace-inline"} />,
+  PwTraceViewer: () => <iframe data-testid={"pw-trace-inline"} title={"Playwright trace"} />,
 }));
 vi.mock("@/components/TestResult/TrSteps/TrAttachmentInfo", () => ({
   TrAttachmentInfo: () => <div>attachment metadata</div>,
