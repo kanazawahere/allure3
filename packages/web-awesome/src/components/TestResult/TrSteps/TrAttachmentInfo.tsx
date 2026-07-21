@@ -157,16 +157,18 @@ export const TrAttachmentInfo: FunctionalComponent<TrAttachmentInfo> = ({
             />
           </TooltipWrapper>
         )}
-        <TooltipWrapper tooltipText={tooltip("downloadAttachment")}>
-          <IconButton
-            style={"ghost"}
-            size={"s"}
-            iconSize={"s"}
-            className={styles["item-button"]}
-            icon={allureIcons.lineGeneralDownloadCloud}
-            onClick={(e: MouseEvent) => downloadData(e)}
-          />
-        </TooltipWrapper>
+        {!isPwTrace && (
+          <TooltipWrapper tooltipText={tooltip("downloadAttachment")}>
+            <IconButton
+              style={"ghost"}
+              size={"s"}
+              iconSize={"s"}
+              className={styles["item-button"]}
+              icon={allureIcons.lineGeneralDownloadCloud}
+              onClick={(e: MouseEvent) => downloadData(e)}
+            />
+          </TooltipWrapper>
+        )}
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import cx from "clsx";
 import type { FunctionComponent } from "preact";
 import { useState } from "preact/hooks";
 
+import { PwTraceFallback } from "@/components/TestResult/TrPwTraces/PwTraceFallback";
 import { TrAttachmentInfo } from "@/components/TestResult/TrSteps/TrAttachmentInfo";
 import { useI18n } from "@/stores";
 import { openModal } from "@/stores/modal";
@@ -76,6 +77,7 @@ export const TrAttachment: FunctionComponent<{
   const isValidComponentType = !["archive", null].includes(componentType);
   const isPreviewable = HAS_PREVIEW_COMPONENT.has(componentType ?? "");
   const isImageAttachment = componentType === "image";
+  const isPwTrace = link.contentType === "application/vnd.allure.playwright-trace";
   const isSyntaxHighlightable = isSyntaxHighlightSupported({
     contentType: link.contentType,
     ext: link.ext,
@@ -173,6 +175,7 @@ export const TrAttachment: FunctionComponent<{
           />
         </div>
       </div>
+      {isPwTrace && !missed && <PwTraceFallback link={link} />}
       {isOpened && isValidComponentType && (
         <div className={styles["test-result-attachment-content-wrapper"]}>
           {isImageAttachment ? (

@@ -51,6 +51,19 @@ button.test-result-attachment-content {
   margin-left: 11px;
 }
 
+.pw-trace-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 8px 34px;
+  color: var(--color-text-secondary);
+
+  a {
+    color: var(--color-text-link);
+  }
+}
+
 .test-result-step-root {
   padding-left: 12px;
 }
