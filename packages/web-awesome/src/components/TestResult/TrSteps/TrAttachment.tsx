@@ -165,7 +165,7 @@ export const TrAttachment: FunctionComponent<{
         ) : (
           attachmentHeaderContent
         )}
-        <div>
+        <div className={styles["test-result-attachment-info"]} data-testid={"test-result-attachment-info"}>
           <TrAttachmentInfo
             item={item}
             shouldExpand={isValidComponentType}
