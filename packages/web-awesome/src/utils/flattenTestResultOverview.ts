@@ -2,6 +2,7 @@ import type { FlatTreeNode } from "@allurereport/web-commons";
 
 import type { TrBodyItem } from "@/components/TestResult/bodyItems";
 import { hasTestLevelErrorContent } from "@/components/TestResult/bodyItems";
+import { getPwTraceReferenceFocusId } from "@/components/TestResult/TrPwTraces/revealPwTrace";
 import {
   getStepTreeExpansionPolicy,
   hasStepContent,
@@ -98,13 +99,13 @@ const flattenBodyItems = (
       continue;
     }
 
-    if (bodyItem.type === "attachment") {
-      const attachmentTreeId = `attachment-${bodyItem.link.id}`;
+    if (bodyItem.type === "attachment" || bodyItem.type === "attachment-reference") {
+      const isReference = bodyItem.type === "attachment-reference";
 
       result.push({
         kind: "leaf",
-        id: bodyItem.link.id,
-        nodeId: attachmentTreeId,
+        id: isReference ? getPwTraceReferenceFocusId(bodyItem.link.id) : bodyItem.link.id,
+        nodeId: isReference ? undefined : `attachment-${bodyItem.link.id}`,
         depth,
         parentId,
         openedByDefault: false,

@@ -36,6 +36,13 @@ const ansiRegex = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
 
 export const getTestLevelErrorId = (testResultId: string) => `__test-error__:${testResultId}`;
 
+export const getCanonicalPwTraceIds = (attachments?: AwesomeTestResult["attachments"]): ReadonlySet<string> =>
+  new Set(
+    attachments
+      ?.filter((attachment) => attachment.link.contentType === "application/vnd.allure.playwright-trace")
+      .map((attachment) => attachment.link.id),
+  );
+
 const normalizeErrorText = (value?: string) => {
   if (typeof value !== "string") {
     return "";

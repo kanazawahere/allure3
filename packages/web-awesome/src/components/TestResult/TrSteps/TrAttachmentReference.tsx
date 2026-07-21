@@ -3,7 +3,12 @@ import { filesize } from "filesize";
 import type { FunctionalComponent } from "preact";
 
 import type { AttachmentReferenceItem } from "@/components/TestResult/bodyItems";
-import { getPwTraceAnchorId, revealPwTrace } from "@/components/TestResult/TrPwTraces/revealPwTrace";
+import {
+  getPwTraceAnchorId,
+  getPwTraceReferenceFocusId,
+  revealPwTrace,
+} from "@/components/TestResult/TrPwTraces/revealPwTrace";
+import { trOverviewFocusAttrs, trOverviewHeaderFocusClass } from "@/utils/trOverviewFocus";
 
 import * as styles from "@/components/TestResult/TrSteps/styles.scss";
 
@@ -23,8 +28,12 @@ export const TrAttachmentReference: FunctionalComponent<{
   return (
     <div className={styles["test-result-step"]} data-testid={"test-result-attachment-reference"}>
       <a
+        {...trOverviewFocusAttrs(getPwTraceReferenceFocusId(link.id))}
         aria-label={`Show ${link.name || link.originalFileName} in Playwright Trace`}
-        className={styles["test-result-attachment-reference"]}
+        className={trOverviewHeaderFocusClass(
+          getPwTraceReferenceFocusId(link.id),
+          styles["test-result-attachment-reference"],
+        )}
         href={`#${getPwTraceAnchorId(link.id)}`}
         onClick={(event) => {
           event.preventDefault();

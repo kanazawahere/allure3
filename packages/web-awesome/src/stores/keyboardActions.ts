@@ -12,7 +12,7 @@ import {
 import type { RecursiveTree } from "@allurereport/web-components/global";
 import { computed } from "@preact/signals";
 
-import { getBodyItems } from "@/components/TestResult/bodyItems";
+import { getBodyItems, getCanonicalPwTraceIds } from "@/components/TestResult/bodyItems";
 import {
   collectExpandableStepNodes,
   findStepBodyItems,
@@ -462,7 +462,7 @@ export const cycleFocusedTestResultSubtreeToggle = () => {
   }
 
   const policy = getStepTreeExpansionPolicy();
-  const bodyItems = getBodyItems(testResult, "");
+  const bodyItems = getBodyItems(testResult, "", getCanonicalPwTraceIds(testResult.attachments));
   const stepBodyItems = findStepBodyItems(bodyItems, flatNode.nodeId);
 
   if (!stepBodyItems) {

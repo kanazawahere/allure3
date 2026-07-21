@@ -1,7 +1,7 @@
 import type { FunctionalComponent } from "preact";
 import type { AwesomeTestResult } from "types";
 
-import { getBodyItems, isDisplayableTestError } from "@/components/TestResult/bodyItems";
+import { getBodyItems, getCanonicalPwTraceIds, isDisplayableTestError } from "@/components/TestResult/bodyItems";
 import TestStepsEmpty from "@/components/TestResult/TestStepsEmpty";
 import { TrDescription } from "@/components/TestResult/TrDescription";
 import { TrError } from "@/components/TestResult/TrError";
@@ -30,7 +30,7 @@ export const TrOverview: FunctionalComponent<TrOverviewProps> = ({ testResult })
   const pwTraces = testResult?.attachments?.filter(
     (attachment) => attachment.link.contentType === "application/vnd.allure.playwright-trace",
   );
-  const canonicalPwTraceIds = new Set(pwTraces?.map((attachment) => attachment.link.id));
+  const canonicalPwTraceIds = getCanonicalPwTraceIds(pwTraces);
   const bodyItems = getBodyItems(testResult, t("error"), canonicalPwTraceIds);
   const isNoSteps = !setup?.length && !bodyItems.length && !teardown?.length;
   const showTopError = (status === "failed" || status === "broken") && isDisplayableTestError(error);

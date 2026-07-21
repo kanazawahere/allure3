@@ -15,7 +15,12 @@ vi.mock("@allurereport/web-components", () => ({
 }));
 vi.mock("@/components/TestResult/TrPwTraces/revealPwTrace", () => ({
   getPwTraceAnchorId: (id: string) => `playwright-trace-${id}`,
+  getPwTraceReferenceFocusId: (id: string) => `playwright-trace-reference-${id}`,
   revealPwTrace,
+}));
+vi.mock("@/utils/trOverviewFocus", () => ({
+  trOverviewFocusAttrs: (id: string) => ({ "data-tr-focus-id": id }),
+  trOverviewHeaderFocusClass: (_id: string, className: string) => className,
 }));
 
 beforeEach(async () => {
@@ -58,6 +63,7 @@ describe("components > TestResult > TrAttachmentReference", () => {
     expect(screen.queryByTestId("pw-trace-fallback")).not.toBeInTheDocument();
 
     expect(link).toHaveAttribute("href", "#playwright-trace-trace-id");
+    expect(link).toHaveAttribute("data-tr-focus-id", "playwright-trace-reference-trace-id");
     fireEvent.click(link);
     expect(revealPwTrace).toHaveBeenCalledOnce();
     expect(revealPwTrace).toHaveBeenCalledWith("trace-id");

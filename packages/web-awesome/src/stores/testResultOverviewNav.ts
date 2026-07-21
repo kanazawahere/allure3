@@ -1,7 +1,7 @@
 import { moveFocus, type FlatTreeNode, type MoveDirection, type MoveFocusResult } from "@allurereport/web-commons";
 import { computed, effect, signal } from "@preact/signals";
 
-import { fixtureResultToTrStepItem, getBodyItems } from "@/components/TestResult/bodyItems";
+import { fixtureResultToTrStepItem, getBodyItems, getCanonicalPwTraceIds } from "@/components/TestResult/bodyItems";
 import { isTestResultHotkeysContext } from "@/stores/keyboard";
 import { currentTrId, trCurrentTab } from "@/stores/testResult";
 import { testResultStore } from "@/stores/testResults";
@@ -30,7 +30,7 @@ const buildFlatOverview = (): FlatTreeNode[] => {
 
   collapsedTrees.value;
 
-  const bodyItems = getBodyItems(testResult, "");
+  const bodyItems = getBodyItems(testResult, "", getCanonicalPwTraceIds(testResult.attachments));
   const setupBodyItems = (testResult.setup ?? []).map((fixture) => fixtureResultToTrStepItem(fixture));
   const teardownBodyItems = (testResult.teardown ?? []).map((fixture) => fixtureResultToTrStepItem(fixture));
 
